@@ -756,11 +756,12 @@
   }
 
   // ---------------- Real-Time WebSocket PvP Mode ----------------
+  const DEFAULT_CLOUD_WS_URL = 'wss://wu-yi-ba.2153878068.workers.dev/ws';
   const CUSTOM_WS_URL = new URLSearchParams(location.search).get('ws') || '';
 
   function getWsUrl() {
     if (CUSTOM_WS_URL) return CUSTOM_WS_URL;
-    if (location.hostname.endsWith('.github.io')) return '';
+    if (location.hostname.endsWith('.github.io')) return DEFAULT_CLOUD_WS_URL;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${location.host}/ws`;
   }
