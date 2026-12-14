@@ -756,10 +756,23 @@
   }
 
   // ---------------- Real-Time WebSocket PvP Mode ----------------
+  const CUSTOM_WS_URL = new URLSearchParams(location.search).get('ws') || '';
+
+  function getWsUrl() {
+    if (CUSTOM_WS_URL) return CUSTOM_WS_URL;
+    if (location.hostname.endsWith('.github.io')) return '';
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${location.host}/ws`;
+  }
+
   function connectWebSocket() {
     if (app.ws && (app.ws.readyState === 0 || app.ws.readyState === 1)) return;
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${location.host}/ws`;
+    const wsUrl = getWsUrl();
+    if (!wsUrl) {
+      app.wsConnected = false;
+      updateConnBadge();
+      return;
+    }
 
     try {
       const ws = new WebSocket(wsUrl);
@@ -828,8 +841,11 @@
     if (app.wsConnected) {
       el.pvpConnBadge.textContent = `● 已连接对战服务器 · 当前在线 ${Math.max(1, app.onlineCount)} 人`;
       el.pvpConnBadge.className = 'pvp-server-pill ok';
+    } else if (!getWsUrl()) {
+      el.pvpConnBadge.textContent = '○ 当前为 GitHub 静态版（单人12关畅玩；联机需部署 Node 服务端）';
+      el.pvpConnBadge.className = 'pvp-server-pill err';
     } else {
-      el.pvpConnBadge.textContent = '○ 正在连接服务器（静态离线打开仅支持单人）';
+      el.pvpConnBadge.textContent = '○ 正在连接对战服务器（暂未连上时可先玩单人模式）';
       el.pvpConnBadge.className = 'pvp-server-pill err';
     }
   }
