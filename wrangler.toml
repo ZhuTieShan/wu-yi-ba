@@ -1,0 +1,21 @@
+name = "wu-yi-ba"
+main = "worker/index.js"
+compatibility_date = "2026-12-14"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "ARENA_HUB"
+class_name = "ArenaHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ArenaHub"]
