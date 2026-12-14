@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141414" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>吴一把 · 哈基米吵架对战</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mode Switcher & Room Status -->
+    <div class="top-bar">
+      <div class="mode-switch" role="tablist">
+        <button class="mode-pill active" id="modeSoloBtn" type="button">单人闯关</button>
+        <button class="mode-pill" id="modePvpBtn" type="button">
+          联机对战 <span class="online-dot" id="onlineDot"></span>
+        </button>
+      </div>
+      <span class="meta-stage" id="stageBadge">第 1 / 12 关</span>
+    </div>
+
+    <!-- Active PvP Room Banner (only visible in PvP mode) -->
+    <div class="pvp-banner hidden" id="pvpBanner">
+      <div class="pvp-banner-left">
+        <span class="pvp-status-text" id="pvpStatusText">联机大厅</span>
+      </div>
+      <div class="pvp-banner-actions">
+        <button class="mini-pill" id="copyInviteBtn" type="button">复制链接</button>
+        <button class="mini-pill ghost" id="pvpLobbyBtn" type="button">房间</button>
+      </div>
+    </div>
+
+    <!-- Main Game Card (Faithful dark charcoal Douyin card aesthetic) -->
+    <main class="game-card" id="gameCard">
+      <!-- Header Row: 我方 | 30s | 对手 -->
+      <header class="card-header">
+        <div class="side-label left">
+          <span class="micro-badge" id="modeMicroBadge">AI同款</span>
+          <span class="side-name" id="playerSideLabel">我方</span>
+        </div>
+        <div class="timer-display" id="timerDisplay">30s</div>
+        <div class="side-label right">
+          <span class="side-name" id="enemySideLabel">对手</span>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="玩法说明" title="玩法说明">?</button>
+        </div>
+      </header>
+
+      <!-- Tug-of-War Advantage Bar -->
+      <div class="tug-bar-wrap" id="tugBarWrap">
+        <div class="tug-bar-track">
+          <div class="tug-bar-fill" id="tugBarFill" style="width: 50%;"></div>
+          <div class="tug-bar-divider" id="tugBarDivider" style="left: 50%;"></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Status Headline -->
+      <div class="headline-wrap">
+        <h1 class="status-headline" id="statusHeadline">谁也不服谁</h1>
+      </div>
+
+      <!-- Cat Duel Arena -->
+      <section class="arena" id="arena">
+        <!-- Floating speech callouts -->
+        <div class="callout callout-player" id="playerCallout" aria-live="polite">
+          <span class="callout-sparks left"></span>
+          <span class="callout-text" id="playerCalloutText">老吴!!</span>
+        </div>
+
+        <div class="callout callout-enemy" id="enemyCallout" aria-live="polite">
+          <span class="callout-text" id="enemyCalloutText">哈——！</span>
+          <span class="callout-sparks right"></span>
+        </div>
+
+        <!-- Center Clash FX -->
+        <div class="clash-fx" id="clashFx" aria-hidden="true">
+          <svg viewBox="0 0 60 80" class="lightning-svg">
+            <path d="M36 6 L16 40 L31 40 L22 74 L46 34 L30 34 Z" fill="none" stroke="#f5f5f5" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Pofang Badges -->
+        <div class="pofang-tag enemy" id="pofangTag">破防中!</div>
+        <div class="pofang-tag self" id="selfPofangTag">快破防了!</div>
+
+        <!-- Cats Stage -->
+        <div class="cats-stage">
+          <div class="cat-slot player-slot" id="playerSlot">
+            <div class="cat-rig" id="playerRig">
+              <div class="cat-svg-host" id="playerCatHost"></div>
+            </div>
+            <div class="cat-shadow"></div>
+            <div class="cat-name-tag" id="playerCatName">纯黑老吴</div>
+          </div>
+
+          <div class="cat-slot enemy-slot" id="enemySlot">
+            <div class="cat-rig" id="enemyRig">
+              <div class="cat-svg-host" id="enemyCatHost"></div>
+            </div>
+            <div class="cat-shadow"></div>
+            <div class="cat-name-tag" id="enemyCatName">狸花大爷</div>
+          </div>
+        </div>
+
+        <!-- Easter Egg: Chewing Gum Healing Button (appears once when losing below 36%) -->
+        <button class="gum-btn hidden" id="gumBtn" type="button">
+          🫧 嚼口香糖回血
+        </button>
+
+        <!-- PvP Waiting / Countdown Overlay -->
+        <div class="pvp-wait-overlay hidden" id="pvpWaitOverlay">
+          <div class="wait-card">
+            <div class="wait-big" id="waitBig">3</div>
+            <div class="wait-title" id="waitTitle">等待对手加入...</div>
+            <div class="wait-sub" id="waitSub">把房号发给朋友，手机一点就能开吵</div>
+            <div class="wait-actions" id="waitActions">
+              <button class="res-btn primary" id="waitCopyBtn" type="button">复制邀请链接</button>
+              <button class="res-btn secondary" id="waitLeaveBtn" type="button">返回大厅</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Overlay inside Arena/Card -->
+        <div class="result-overlay hidden" id="resultOverlay">
+          <div class="result-box">
+            <div class="result-emoji" id="resultEmoji">🏆</div>
+            <h2 class="result-title" id="resultTitle">吵赢了！</h2>
+            <p class="result-sub" id="resultSub">对面被你哈到怀疑猫生</p>
+            <div class="result-stats">
+              <div class="stat-item">
+                <span class="stat-val" id="statInterrupts">0</span>
+                <span class="stat-lbl">打断</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-val" id="statBreaks">0</span>
+                <span class="stat-lbl">破防暴击</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-val" id="statMaxCombo">0</span>
+                <span class="stat-lbl">换喊连击</span>
+              </div>
+            </div>
+            <div class="result-actions">
+              <button class="res-btn primary" id="nextStageBtn" type="button">挑战下一只</button>
+              <button class="res-btn secondary" id="replayBtn" type="button">再吴一把</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hint Line -->
+      <div class="hint-line" id="hintLine">点任意一句，开始吵架</div>
+
+      <!-- 3 Main Move Buttons -->
+      <div class="move-buttons" id="moveButtons">
+        <button class="move-btn" id="btnLaowu" data-move="laowu" type="button">
+          <span class="btn-label">老吴！</span>
+          <span class="btn-cd"></span>
+        </button>
+        <button class="move-btn" id="btnNeige" data-move="neige" type="button">
+          <span class="btn-label">内个内个</span>
+          <span class="btn-cd"></span>
+        </button>
+        <button class="move-btn" id="btnHa" data-move="ha" type="button">
+          <span class="btn-label">哈——！</span>
+          <span class="btn-cd"></span>
+        </button>
+      </div>
+
+      <!-- Footer Controls -->
+      <footer class="card-footer">
+        <button class="footer-link" id="soundToggleBtn" type="button">音效已开</button>
+        <button class="footer-link" id="voiceModeBtn" type="button">原版语音包</button>
+        <button class="footer-link" id="restartBtn" type="button">重新吵架</button>
+      </footer>
+    </main>
+
+    <!-- Bottom White Pill Button (Faithful to Douyin card!) -->
+    <button class="pick-cat-btn" id="pickCatBtn" type="button">选猫再吴一把</button>
+
+    <div class="credit-line" id="creditLine">
+      已击败 <span id="defeatedCount">0</span>/12 只猫 · 支持单人闯关 & 实时联机
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast hidden" id="toast">已复制</div>
+
+  <!-- PvP Lobby Modal -->
+  <div class="modal-backdrop hidden" id="pvpModal">
+    <div class="modal-sheet pvp-sheet">
+      <div class="modal-header">
+        <h2>真人联机吵架</h2>
+        <button class="modal-close" id="closePvpModal" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="pvp-body">
+        <div class="pvp-server-pill" id="pvpConnBadge">正在连接对战服务器...</div>
+
+        <label class="field-label" for="nicknameInput">我的猫猫昵称</label>
+        <input class="text-input" id="nicknameInput" type="text" maxlength="12" placeholder="例如：哈基米大王" />
+
+        <div class="pvp-quick-grid">
+          <button class="pvp-action-card primary" id="quickMatchBtn" type="button">
+            <span class="pvp-action-icon">⚡</span>
+            <strong>随机匹配网友</strong>
+            <span>自动撮合在线玩家</span>
+          </button>
+          <button class="pvp-action-card" id="createRoomBtn" type="button">
+            <span class="pvp-action-icon">🏠</span>
+            <strong>好友开房吵架</strong>
+            <span>生成房号 & 分享链接</span>
+          </button>
+        </div>
+
+        <div class="join-box">
+          <input class="text-input room-input" id="roomCodeInput" type="text" inputmode="numeric" maxlength="5" placeholder="输入4位房间号" />
+          <button class="join-btn" id="joinRoomBtn" type="button">加入房间</button>
+        </div>
+
+        <div class="pvp-tip">
+          提示：也可以先点底部「选猫再吴一把」换好你的出战猫，再跟朋友激情互哈！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cat Selector & Stage Modal -->
+  <div class="modal-backdrop hidden" id="catModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>选猫再吴一把</h2>
+        <button class="modal-close" id="closeCatModal" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="catModalTabs">
+        <button class="modal-tab active" data-tab="enemy" type="button">选对手 (12关)</button>
+        <button class="modal-tab" data-tab="player" type="button">选我方出战猫</button>
+      </div>
+
+      <div class="cat-grid" id="catGrid"></div>
+
+      <div class="modal-footer">
+        <button class="modal-confirm-btn" id="confirmCatBtn" type="button">开始吵架！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal-sheet help-sheet">
+      <div class="modal-header">
+        <h2>吵架秘籍</h2>
+        <button class="modal-close" id="closeHelpModal" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="help-body">
+        <div class="help-rule">
+          <strong>1. 换着喊，别复读</strong>
+          <p>交替点击「老吴！」和「内个内个」能快速压制气势、把对面吵到破防；一直复读同一个词会越来越没威慑力。</p>
+        </div>
+        <div class="help-rule">
+          <strong>2. 看准时机「哈——！」打断</strong>
+          <p>对面一喊「老吴!!」或「内个内个」，马上点「哈——！」就能<strong>打断成功</strong>并让自家猫变大！但双方同时哈气会<strong>双方都吓了一跳</strong>。</p>
+        </div>
+        <div class="help-rule">
+          <strong>3. 趁它破防，重拳哈它</strong>
+          <p>提示「对方开始破防 / 趁现在，哈它！」时立刻点「哈——！」，打出超高气势暴击！</p>
+        </div>
+        <div class="help-rule">
+          <strong>4. 真人联机 & 口香糖彩蛋</strong>
+          <p>顶部可一键切到<strong>联机对战</strong>，生成房号或发链接给朋友手机直连互哈！快吵输时还会出现神秘「🫧 嚼口香糖回血」彩蛋逆风翻盘！</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-confirm-btn" id="closeHelpConfirm" type="button">懂了，开吵！</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="cats.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
