@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#141414" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>吴一把 · 哈基米吵架对战</title>
+  <title>吴一把 v1.2 · 哈基米吵架对战</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -39,7 +39,7 @@
       <!-- Header Row: 我方 | 30s | 对手 -->
       <header class="card-header">
         <div class="side-label left">
-          <span class="micro-badge" id="modeMicroBadge">AI同款</span>
+          <span class="micro-badge" id="modeMicroBadge">AI同款 · v1.2</span>
           <span class="side-name" id="playerSideLabel">我方</span>
         </div>
         <div class="timer-display" id="timerDisplay">30s</div>
@@ -201,12 +201,46 @@
     <button class="pick-cat-btn" id="pickCatBtn" type="button">选猫再吴一把</button>
 
     <div class="credit-line" id="creditLine">
-      已击败 <span id="defeatedCount">0</span>/12 只猫 · 支持单人闯关 & 实时联机
+      已击败 <span id="defeatedCount">0</span>/12 只猫 · <button class="inline-link" id="openPatchBtn" type="button">v1.2 更新公告</button>
     </div>
   </div>
 
   <!-- Toast feedback -->
   <div class="toast hidden" id="toast">已复制</div>
+
+  <!-- Auto-popup Update Announcement Modal (v1.2) -->
+  <div class="modal-backdrop hidden" id="patchModal">
+    <div class="modal-sheet patch-sheet">
+      <div class="modal-header">
+        <div class="patch-title-wrap">
+          <span class="patch-ver-tag">v1.2</span>
+          <h2>平衡 & 手感大更新</h2>
+        </div>
+        <button class="modal-close" id="closePatchModal" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="patch-body">
+        <div class="patch-item">
+          <div class="patch-item-head">⚖️ 「哈——！」防超标重做</div>
+          <p>新增 <strong>2.2 秒内置冷却</strong>与按钮倒计时；空哈会触发「哈了个寂寞」微扣气势；看准时机打断或破防绝杀可<strong>返还冷却至 1.3 秒</strong>！</p>
+        </div>
+        <div class="patch-item">
+          <div class="patch-item-head">💥 老吴 / 内个内个加入击退</div>
+          <p>「老吴！」新增重型声波与后仰大击退，「内个内个」新增双段快击退与高速叠破防，搭配打击音效与闪白受击帧，手感全面升级！</p>
+        </div>
+        <div class="patch-item">
+          <div class="patch-item-head">⚡ 联机零延迟先行反馈</div>
+          <p>实时对战升级本地零延迟响应，点击瞬间出声出招不卡顿，顶部同步显示实时网络延迟（ms）。</p>
+        </div>
+        <div class="patch-item">
+          <div class="patch-item-head">🎯 战场提示更直观</div>
+          <p>猫猫脚下新增可见<strong>破防进度条</strong>，对手开口亮起红光与「! 开口了」警示标，修复多处窄屏重叠与状态残留问题。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-confirm-btn" id="confirmPatchBtn" type="button">知道了，去吴一把！</button>
+      </div>
+    </div>
+  </div>
 
   <!-- PvP Lobby Modal -->
   <div class="modal-backdrop hidden" id="pvpModal">

@@ -2,6 +2,8 @@
   const CATS = window.WU_CATS || [];
   const audio = window.wuAudio;
   const STORAGE_KEY = 'wu_yi_ba_save_v2';
+  const PATCH_VERSION = 'v1.2';
+  const PATCH_SEEN_KEY = 'wu_yi_ba_seen_patch';
 
   // ---------------- Balance Constants (Aligned with Worker & Server) ----------------
   const CD_LAOWU = 320;
@@ -102,6 +104,10 @@
     helpModal: document.getElementById('helpModal'),
     closeHelpModal: document.getElementById('closeHelpModal'),
     closeHelpConfirm: document.getElementById('closeHelpConfirm'),
+    openPatchBtn: document.getElementById('openPatchBtn'),
+    patchModal: document.getElementById('patchModal'),
+    closePatchModal: document.getElementById('closePatchModal'),
+    confirmPatchBtn: document.getElementById('confirmPatchBtn'),
     toast: document.getElementById('toast')
   };
 
@@ -503,7 +509,7 @@
 
     if (app.mode === 'solo') {
       const eCat = getCat(app.enemyCatId);
-      el.modeMicroBadge.textContent = 'AI同款';
+      el.modeMicroBadge.textContent = `AI同款 · ${PATCH_VERSION}`;
       el.playerSideLabel.textContent = '我方';
       el.enemySideLabel.textContent = '对手';
       el.enemyCatName.textContent = eCat.name;
@@ -514,7 +520,7 @@
       el.pickCatBtn.textContent = '选猫再吴一把';
     } else {
       const oppCat = app.pvpOpponent ? getCat(app.pvpOpponent.catId) : getCat('tabby');
-      el.modeMicroBadge.textContent = '实时PvP';
+      el.modeMicroBadge.textContent = `实时PvP · ${PATCH_VERSION}`;
       el.playerSideLabel.textContent = app.nickname || '我方';
       el.enemySideLabel.textContent = app.pvpOpponent ? app.pvpOpponent.nickname : '等待对手';
       el.enemyCatName.textContent = app.pvpOpponent ? oppCat.name : '虚位以待';
@@ -1762,9 +1768,22 @@
   el.closeHelpModal.addEventListener('click', () => el.helpModal.classList.add('hidden'));
   el.closeHelpConfirm.addEventListener('click', () => el.helpModal.classList.add('hidden'));
 
-  [el.catModal, el.helpModal, el.pvpModal].forEach(modal => {
+  function closePatchNotice() {
+    el.patchModal.classList.add('hidden');
+    try { localStorage.setItem(PATCH_SEEN_KEY, PATCH_VERSION); } catch (_) {}
+  }
+
+  el.openPatchBtn.addEventListener('click', () => el.patchModal.classList.remove('hidden'));
+  el.closePatchModal.addEventListener('click', closePatchNotice);
+  el.confirmPatchBtn.addEventListener('click', closePatchNotice);
+
+  [el.catModal, el.helpModal, el.pvpModal, el.patchModal].forEach(modal => {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
+        if (modal === el.patchModal) {
+          closePatchNotice();
+          return;
+        }
         modal.classList.add('hidden');
         if (modal === el.pvpModal && app.mode === 'pvp' && app.pvpState === 'lobby') {
           switchMode('solo');
@@ -1781,6 +1800,13 @@
   const inviteRoom = urlParams.get('room');
   if (inviteRoom && /^\d{4,5}$/.test(inviteRoom.trim())) {
     app.pendingRoomJoin = inviteRoom.trim();
+  } else {
+    // Auto-popup update announcement once per version for returning & new players
+    let seenVer = '';
+    try { seenVer = localStorage.getItem(PATCH_SEEN_KEY) || ''; } catch (_) {}
+    if (seenVer !== PATCH_VERSION) {
+      el.patchModal.classList.remove('hidden');
+    }
   }
 
   connectWebSocket();
