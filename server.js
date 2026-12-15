@@ -279,7 +279,9 @@ class Room {
         timeLeft: this.timeLeft,
         power: Number(selfPower.toFixed(1)),
         selfPofang: p.pofangUntil > now,
-        oppPofang: opp ? opp.pofangUntil > now : false
+        oppPofang: opp ? opp.pofangUntil > now : false,
+        selfStress: Math.min(100, Math.round(p.stress)),
+        oppStress: opp ? Math.min(100, Math.round(opp.stress)) : 0
       });
     });
   }
@@ -294,7 +296,6 @@ class Room {
     const now = Date.now();
     if (!['laowu', 'neige', 'ha', 'gum'].includes(move)) return;
 
-    // Special Easter Egg: Chewing Gum Healing (once per round when losing below 36%)
     if (move === 'gum') {
       const actorPower = idx === 0 ? this.power : 100 - this.power;
       if (actor.gumUsed || actorPower >= 38) return;
@@ -316,15 +317,14 @@ class Room {
         targetCallout: null,
         actorMood: 'chew',
         targetMood: 'shocked',
-        shake: 'light'
+        shake: 'light',
+        cdMs: 0
       });
       return;
     }
 
-    // Check move cooldown
     if (now < (actor.cooldownUntil[move] || 0)) return;
-    const cdMs = move === 'ha' ? 560 : (move === 'laowu' ? 230 : 210);
-    actor.cooldownUntil[move] = now + cdMs;
+    let cdMs = move === 'ha' ? 2200 : (move === 'laowu' ? 320 : 240);
 
     const calloutMap = {
       laowu: ['老吴!!', '老吴！', '我来同你吴!'],
@@ -334,7 +334,7 @@ class Room {
     const pickText = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const actorCallout = pickText(calloutMap[move]);
 
-    let delta = 0; // positive = actor gains advantage
+    let delta = 0;
     let outcome = 'normal';
     let actorHeadline = '吵得不可开交';
     let targetHeadline = '吵得不可开交';
@@ -342,15 +342,16 @@ class Room {
     let targetMood = null;
     let shake = 'none';
     let pofangTriggered = false;
+    let knockback = 'none';
 
     if (move === 'ha') {
-      actor.activeHissUntil = now + 380;
+      actor.activeHissUntil = now + 240;
       actor.activeVocalUntil = 0;
 
-      // 1. Mutual hiss clash!
       if (target.activeHissUntil > now) {
         target.activeHissUntil = 0;
         actor.activeHissUntil = 0;
+        cdMs = 1600;
         outcome = 'mutual_startle';
         delta = 0;
         actorHeadline = '双方都吓了一跳';
@@ -358,63 +359,59 @@ class Room {
         actorMood = 'shocked';
         targetMood = 'shocked';
         shake = 'light';
-      }
-      // 2. Punish opponent Pofang!
-      else if (target.pofangUntil > now) {
+      } else if (target.pofangUntil > now) {
         target.pofangUntil = 0;
         target.stress = 0;
         actor.stats.breaks += 1;
+        cdMs = 1300;
         outcome = 'pofang_crit';
-        delta = 15.5;
-        actorHeadline = '绝杀哈气！破防暴击！';
+        delta = 12.5;
+        actorHeadline = '破防绝杀！';
         targetHeadline = '彻底破防被哈飞了！';
         actorMood = 'hiss';
         targetMood = 'interrupted';
         shake = 'heavy';
-      }
-      // 3. Interrupt opponent's active shout!
-      else if (target.activeVocalUntil > now) {
+        knockback = 'heavy';
+      } else if (target.activeVocalUntil > now) {
         target.activeVocalUntil = 0;
         actor.stats.interrupts += 1;
-        target.stress += 26;
+        target.stress += 24;
+        cdMs = 1300;
         outcome = 'interrupt';
-        delta = 9.5;
+        delta = 8.2;
         actorHeadline = '打断成功！';
         targetHeadline = '被它抢话了！';
         actorMood = 'hiss';
         targetMood = 'interrupted';
         shake = 'light';
-      }
-      // 4. Raw hiss when opponent is quiet
-      else {
-        outcome = 'raw_hiss';
-        delta = 2.0;
-        actorHeadline = '虚空哈气';
-        targetHeadline = '对面在瞎哈气';
-        actorMood = 'hiss';
+        knockback = 'heavy';
+      } else {
+        outcome = 'whiff';
+        delta = -1.5;
+        actorHeadline = '哈了个寂寞...';
+        targetHeadline = '对面哈空了！';
+        actorMood = 'interrupted';
         targetMood = 'idle';
       }
     } else {
-      // Vocal shouts: laowu or neige
-      actor.activeVocalUntil = now + 460;
+      actor.activeVocalUntil = now + 480;
       actor.activeVocalMove = move;
       actor.activeHissUntil = 0;
 
-      // Check if player walked straight into opponent's active hiss!
       if (target.activeHissUntil > now) {
         target.activeHissUntil = 0;
         actor.activeVocalUntil = 0;
         target.stats.interrupts += 1;
-        actor.stress += 24;
+        actor.stress += 22;
         outcome = 'got_interrupted';
-        delta = -8.5;
+        delta = -7.8;
         actorHeadline = '被它抢话了！';
         targetHeadline = '打断成功！';
         actorMood = 'interrupted';
         targetMood = 'hiss';
         shake = 'light';
+        knockback = 'heavy';
       } else {
-        // Variety check (换着喊比复读管用!)
         if (actor.lastMove === move) {
           actor.repeatCount += 1;
           actor.stats.combo = 1;
@@ -427,34 +424,38 @@ class Room {
         }
         actor.lastMove = move;
 
-        const base = move === 'laowu' ? 4.2 : 3.7;
+        const base = move === 'laowu' ? 4.8 : 3.8;
         const varietyMult = actor.repeatCount === 0
-          ? (actor.stats.combo >= 3 ? 1.38 : 1.15)
+          ? (actor.stats.combo >= 3 ? 1.35 : 1.15)
           : actor.repeatCount === 1
-            ? 0.72
-            : 0.35;
+            ? 0.62
+            : 0.28;
 
         delta = base * varietyMult;
-        const stressGain = (move === 'neige' ? 14 : 11) * varietyMult;
-        target.stress += stressGain;
+        target.stress += (move === 'neige' ? 15 : 10) * varietyMult;
+        knockback = move === 'laowu' ? 'heavy' : 'fast';
+        shake = move === 'laowu' && actor.repeatCount === 0 ? 'micro' : 'none';
+        targetMood = actor.repeatCount >= 2 ? null : 'interrupted';
 
         if (actor.repeatCount >= 2) {
           outcome = 'spam';
           actorHeadline = '复读没气势了！';
           targetHeadline = '对面在复读机！';
-        } else if (actor.stats.combo >= 4) {
+          knockback = 'none';
+        } else if (actor.stats.combo >= 3) {
           outcome = 'combo';
-          actorHeadline = '气势压制！';
-          targetHeadline = '快顶不住了！';
+          actorHeadline = move === 'laowu' ? '老吴重击退！' : '连喊气势压制！';
+          targetHeadline = '被喊退了！快顶不住！';
         } else {
           outcome = 'shout';
-          actorHeadline = '谁也不服谁';
+          actorHeadline = move === 'laowu' ? '老吴击退！' : '内个连打！';
           targetHeadline = '谁也不服谁';
         }
       }
     }
 
-    // Check if target enters Pofang!
+    actor.cooldownUntil[move] = now + cdMs;
+
     if (target.stress >= 100 && target.pofangUntil <= now) {
       target.pofangUntil = now + 2400;
       target.stress = 100;
@@ -464,7 +465,6 @@ class Room {
       targetMood = 'pofang';
     }
 
-    // Apply power delta
     if (delta !== 0) {
       this.power = idx === 0
         ? Math.max(0, Math.min(100, this.power + delta))
@@ -482,6 +482,8 @@ class Room {
       actorMood,
       targetMood,
       shake,
+      knockback,
+      combo: actor.stats.combo,
       pofangTriggered,
       repeatWarn: actor.repeatCount >= 2,
       cdMs
@@ -509,9 +511,13 @@ class Room {
         selfMood: isActor ? info.actorMood : info.targetMood,
         enemyMood: isActor ? info.targetMood : info.actorMood,
         shake: info.shake,
+        knockback: info.knockback || 'none',
+        combo: info.combo || 0,
         pofangTriggered: info.pofangTriggered || false,
         selfPofang: p.pofangUntil > now,
         oppPofang: opp ? opp.pofangUntil > now : false,
+        selfStress: Math.min(100, Math.round(p.stress)),
+        oppStress: opp ? Math.min(100, Math.round(opp.stress)) : 0,
         repeatWarn: isActor ? Boolean(info.repeatWarn) : false,
         cdMs: isActor ? info.cdMs : 0
       });
